@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Neon Snake+ v6.1 — My Style (v5 gameplay + custom)</title>
+<style>
+:root{
+  --bg:#020316; --accent1:#00ffe1; --accent2:#ff4dff; --muted:#9aa4b2;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:#eaf6ff;background:linear-gradient(180deg,#020214,#041029)}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.shell{width:min(1100px,98vw);display:grid;grid-template-columns:1fr 340px;gap:16px}
+@media(max-width:980px){.shell{grid-template-columns:1fr}}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:14px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,0.45);position:relative}
+.header{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:900;color:#021018}
+h1{margin:0;font-size:18px}
+canvas#bg{position:absolute;inset:0;z-index:0}
+canvas#game{width:100%;height:640px;border-radius:10px;background:transparent;display:block;position:relative;z-index:1;outline:none}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 10px;border-radius:10px;color:#dff8e6;font-weight:700;cursor:pointer}
+.big{padding:12px 14px}
+.badge{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:9999}
+.menu{pointer-events:auto;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:18px;border-radius:12px;text-align:center;width:min(560px,92%);z-index:10000}
+.mode-btn{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+.mode-select.active{border-color:var(--accent2);color:var(--accent2)}
+.hud{position:absolute;left:18px;top:18px;color:#bfeef0;font-weight:700;text-shadow:0 4px 18px rgba(0,255,220,0.06);z-index:2}
+.hud-right{position:absolute;right:18px;top:18px;color:#ffd1ff;font-weight:700;z-index:2}
+.notice{font-size:13px;color:var(--muted)}
+.form-row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.color-sample{width:36px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,0.06)}
+.small-muted{font-size:12px;color:var(--muted)}
+.side .section{margin-bottom:12px}
+@media(max-width:980px){ canvas#game{height:520px} .shell{grid-template-columns:1fr} .panel{padding:10px} .logo{width:44px;height:44px} }
+</style>
+</head>
+<body>
+<div class="center">
+  <div class="shell">
+    <div class="panel" id="mainPanel">
+      <div class="header">
+        <div class="logo">NS★</div>
+        <div>
+          <h1>NEON SNAKE+ — v6.1</h1>
+          <div class="notice">v5 の操作感を保持しつつ背景とスキンをカスタムできます</div>
+        </div>
+        <div style="margin-left:auto" class="badge">v6.1</div>
+      </div>
+
+      <div style="position:relative;margin-top:12px;min-height:640px">
+        <canvas id="bg" aria-hidden="true"></canvas>
+        <canvas id="game" width="880" height="640" aria-label="NEON SNAKE+ canvas" tabindex="0"></canvas>
+
+        <div class="hud" id="hud-left">Score: <span id="score">0</span></div>
+        <div class="hud-right" id="hud-right">Level: <span id="level">1</span></div>
+
+        <div class="overlay" id="overlay">
+          <div class="menu" id="menu">
+            <h2>NEON SNAKE+ — Play</h2>
+            <div style="margin-bottom:8px">クリックで音を有効にできます。モード選択 → PLAY</div>
+            <div class="mode-btn">
+              <button class="mode-select active" data-mode="CLASSIC">CLASSIC</button>
+              <button class="mode-select" data-mode="TIME">TIME ATTACK</button>
+              <button class="mode-select" data-mode="INFINITE">INFINITE</button>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">
+              <button id="startGame" class="big">PLAY</button>
+              <button id="openEditor" class="big">SKIN / BACKGROUND</button>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px">
+              <div class="badge">Mode: <span id="menuMode">CLASSIC</span></div>
+              <div class="badge">High: <span id="menuHigh">0</span></div>
+              <div class="badge">Time: <span id="menuTime">—</span></div>
+            </div>
+            <div class="notice">設定は自動保存。変更はすぐ反映されます。</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="controls" style="margin-top:12px">
+        <button id="pause" class="">Pause</button>
+        <button id="reset" class="">Reset</button>
+        <button id="soundBtn" class="">Sound: ON</button>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <div class="badge">Mode: <span id="modeLabel">CLASSIC</span></div>
+          <div class="badge">Skin: <span id="skinLabel">NEON</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <aside class="panel side" id="sidePanel">
+      <div class="section">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:700">Appearance Editor</div>
+          <div style="font-size:12px;color:var(--muted)">自動保存・即時反映</div>
+        </div>
+
+        <hr style="border:none;height:8px;margin:10px 0">
+
+        <div style="margin-top:8px">
+          <div style="font-weight:700">Skin</div>
+          <div class="form-row">
+            <label class="small-muted">Primary</label>
+            <input id="skinPrimary" type="color" value="#00ffe1"/>
+            <div id="samplePrimary" class="color-sample"></div>
+          </div>
+          <div class="form-row">
+            <label class="small-muted">Secondary</label>
+            <input id="skinSecondary" type="color" value="#ff4dff"/>
+            <div id="sampleSecondary" class="color-sample"></div>
+          </div>
+          <div class="form-row">
+            <label class="small-muted">Glow</label>
+            <input id="skinGlow" type="range" min="0" max="1.8" step="0.05" value="0.9"/>
+            <span id="skinGlowVal" class="small-muted">0.90</span>
+          </div>
+          <div class="form-row">
+            <label class="small-muted">Trail length</label>
+            <input id="skinTrail" type="range" min="2" max="20" step="1" value="8"/>
+            <span id="skinTrailVal" class="small-muted">8</span>
+          </div>
+        </div>
+
+        <hr style="border:none;height:8px;margin:10px 0">
+
+        <div style="margin-top:6px">
+          <div style="font-weight:700">Background</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="bgTheme" data-theme="NEON">Neon City</button>
+            <button class="bgTheme" data-theme="MATRIX">Matrix Grid</button>
+            <button class="bgTheme" data-theme="SPACE">Deep Space</button>
+            <button class="bgTheme" data-theme="PASTEL">Soft Pastel</button>
+            <button class="bgTheme" data-theme="CUSTOM">Custom Color</button>
+          </div>
+
+          <div class="form-row" style="margin-top:8px">
+            <label class="small-muted">Custom color</label>
+            <input id="bgCustom" type="color" value="#101018"/>
+            <div id="bgSample" class="color-sample"></div>
+          </div>
+
+          <div class="form-row">
+            <label class="small-muted">Star density</label>
+            <input id="starDensity" type="range" min="10" max="200" value="80"/>
+            <span id="starDensityVal" class="small-muted">80</span>
+          </div>
+        </div>
+
+        <hr style="border:none;height:8px;margin:10px 0">
+
+        <div style="margin-top:6px;display:flex;gap:8px">
+          <button id="resetAppearance" class="small">Reset Appearance</button>
+          <button id="exportConfig" class="small">Export JSON</button>
+        </div>
+
+        <div style="margin-top:10px" class="small-muted">Tip: Editor はプレイ中にも使えます。ESCで閉じます。</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+/* v6.1
+   - Gameplay based on v5 (fast, neon feel)
+   - Skin & background editor, saved to localStorage, immediate preview
+   - 1-mass start, CLASSIC/TIME/INFINITE modes
+*/
+
+/* ---------- Elements ---------- */
+const bg = document.getElementById('bg');
+const canvas = document.getElementById('game');
+const bgctx = bg.getContext('2d');
+const ctx = canvas.getContext('2d');
+
+const overlay = document.getElementById('overlay');
+const menu = document.getElementById('menu');
+const modeButtons = document.querySelectorAll('.mode-select');
+const startBtn = document.getElementById('startGame');
+const openEditorBtn = document.getElementById('openEditor');
+const menuMode = document.getElementById('menuMode');
+const menuHigh = document.getElementById('menuHigh');
+const menuTime = document.getElementById('menuTime');
+const modeLabel = document.getElementById('modeLabel');
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const highDisplay = document.getElementById('highDisplay');
+
+const skinPrimary = document.getElementById('skinPrimary');
+const skinSecondary = document.getElementById('skinSecondary');
+const samplePrimary = document.getElementById('samplePrimary');
+const sampleSecondary = document.getElementById('sampleSecondary');
+const skinGlow = document.getElementById('skinGlow');
+const skinGlowVal = document.getElementById('skinGlowVal');
+const skinTrail = document.getElementById('skinTrail');
+const skinTrailVal = document.getElementById('skinTrailVal');
+
+const bgButtons = document.querySelectorAll('.bgTheme');
+const bgCustom = document.getElementById('bgCustom');
+const bgSample = document.getElementById('bgSample');
+const starDensity = document.getElementById('starDensity');
+const starDensityVal = document.getElementById('starDensityVal');
+
+const resetAppearance = document.getElementById('resetAppearance');
+const exportConfig = document.getElementById('exportConfig');
+const pauseBtn = document.getElementById('pause');
+const resetBtn = document.getElementById('reset');
+const soundBtn = document.getElementById('soundBtn');
+
+/* ---------- State ---------- */
+let grid = 22;
+let cell = 28;
+let snake = [];
+let dir = {x:1,y:0};
+let food = null;
+let trail = [];
+let particles = [];
+let stars = [];
+let running = false;
+let paused = false;
+let score = 0;
+let level = 1;
+let speed = 9;
+let wall = true;
+let showGrid = true;
+let mode = localStorage.getItem('neon_v6_mode') || 'CLASSIC';
+let timeLeft = 60;
+let audioOn = true;
+
+/* Appearance (persisted) */
+const defaultAppearance = {
+  skin: { primary:'#00ffe1', secondary:'#ff4dff', glow:0.9, trail:8 },
+  background: { theme:'NEON', custom:'#101018', starDensity:80 }
+};
+let appearance = JSON.parse(localStorage.getItem('neon_v6_appearance')||'null') || defaultAppearance;
+
+/* Audio */
+let audioCtx = null, master = null, menuInterval = null, menuGain = null;
+function ensureAudio(){ if(audioCtx) return true; try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); master = audioCtx.createGain(); master.gain.value = 0.8; master.connect(audioCtx.destination); return true; }catch(e){ audioCtx=null; return false; } }
+
+/* small SE */
+function playSE(freq,type='square',dur=0.08,vol=0.08){
+  if(!audioOn || !ensureAudio()) return;
+  const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq; g.gain.value = vol;
+  o.connect(g); g.connect(master);
+  const t = audioCtx.currentTime; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function reactiveBass(){ if(!audioOn || !ensureAudio()) return; const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type='sine'; o.frequency.value=60; g.gain.value=0.0001; o.connect(g); g.connect(master); const t = audioCtx.currentTime; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.08,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.22); o.start(t); o.stop(t+0.25); }
+
+/* Menu BGM (procedural) */
+function startMenuBGM(){
+  if(!audioOn) return; if(!ensureAudio()) return;
+  stopMenuBGM();
+  menuGain = audioCtx.createGain(); menuGain.gain.value = 0.14; menuGain.connect(audioCtx.destination);
+  let step=0; const beat = (mode==='TIME')?140:180;
+  menuInterval = setInterval(()=>{
+    const t = audioCtx.currentTime;
+    // kick
+    const k = audioCtx.createOscillator(); const kg = audioCtx.createGain(); k.type='sine'; k.frequency.value=70; kg.gain.value=0.05;
+    const f = audioCtx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900; k.connect(f); f.connect(kg); kg.connect(menuGain);
+    k.start(t); kg.gain.setValueAtTime(kg.gain.value,t); kg.gain.exponentialRampToValueAtTime(0.0001,t+0.12); k.stop(t+0.13);
+    // arp
+    const seq=[0,3,7,10]; const n=seq[step%seq.length];
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type='sawtooth'; o.frequency.value = 110 * Math.pow(2,n/12); g.gain.value=0.02;
+    o.connect(g); g.connect(menuGain); o.start(t+0.02); o.stop(t+0.16);
+    if(step%4===0){ const c=audioCtx.createOscillator(); const cg=audioCtx.createGain(); c.type='square'; c.frequency.value=440; cg.gain.value=0.007; c.connect(cg); cg.connect(menuGain); c.start(t+0.04); c.stop(t+0.12); }
+    step++;
+  }, beat);
+}
+function stopMenuBGM(){ if(menuInterval){ clearInterval(menuInterval); menuInterval=null; } if(menuGain && audioCtx){ const now = audioCtx.currentTime; try{ menuGain.gain.cancelScheduledValues(now); menuGain.gain.linearRampToValueAtTime(0.0001, now+0.18); setTimeout(()=>{ try{ menuGain.disconnect(); }catch(e){} menuGain=null; }, 260); }catch(e){ menuGain=null; } } }
+
+/* ---------- Visual helpers: stars & resize ---------- */
+function makeStars(){
+  stars = [];
+  const count = Math.max(10, Number(appearance.background.starDensity || 80));
+  for(let i=0;i<count;i++) stars.push({x:Math.random()*canvas.clientWidth, y:Math.random()*canvas.clientHeight, r:Math.random()*1.6+0.4, v:0.05+Math.random()*0.6, hue:Math.random()*360});
+}
+function drawBG(ts){
+  bgctx.clearRect(0,0,bg.width,bg.height);
+  const theme = appearance.background.theme || 'NEON';
+  if(theme === 'NEON'){
+    const g = bgctx.createLinearGradient(0,0,bg.width,bg.height);
+    g.addColorStop(0,'rgba(6,8,20,0.9)'); g.addColorStop(1,'rgba(2,1,12,0.96)');
+    bgctx.fillStyle = g; bgctx.fillRect(0,0,bg.width,bg.height);
+    for(const s of stars){ s.x -= s.v; if(s.x < -20) s.x = bg.width + 20; const rad = s.r + Math.sin((ts/1000)+s.x)*0.4; const cx=(s.x|0), cy=(s.y|0); const grad = bgctx.createRadialGradient(cx,cy,0,cx,cy,rad*6); grad.addColorStop(0,'rgba(0,255,230,0.9)'); grad.addColorStop(0.6,'rgba(255,77,255,0.12)'); grad.addColorStop(1,'rgba(0,0,0,0)'); bgctx.fillStyle=grad; bgctx.fillRect(cx-rad*6,cy-rad*6,rad*12,rad*12); }
+  } else if(theme === 'MATRIX'){
+    bgctx.fillStyle = appearance.background.custom || '#001200'; bgctx.fillRect(0,0,bg.width,bg.height);
+    bgctx.globalAlpha = 0.35; const cols = Math.floor(bg.width/14);
+    for(let c=0;c<cols;c++){ const x = (c*14 + (ts/40)%14)|0; bgctx.fillStyle='rgba(0,255,80,0.04)'; bgctx.fillRect(x,0,8,bg.height); }
+    bgctx.globalAlpha = 1;
+  } else if(theme === 'SPACE'){
+    bgctx.fillStyle = '#000010'; bgctx.fillRect(0,0,bg.width,bg.height);
+    for(const s of stars){ s.x -= s.v*1.2; if(s.x < -10) s.x = bg.width+10; const r = s.r*(1+0.3*Math.sin(ts/400 + s.x)); const cx=(s.x|0), cy=(s.y|0); const gg = bgctx.createRadialGradient(cx,cy,0,cx,cy,r*6); gg.addColorStop(0,'rgba(210,230,255,0.95)'); gg.addColorStop(0.6,'rgba(210,230,255,0.12)'); gg.addColorStop(1,'rgba(0,0,0,0)'); bgctx.fillStyle=gg; bgctx.fillRect(cx-r*6,cy-r*6,r*12,r*12); }
+  } else if(theme === 'PASTEL'){
+    bgctx.fillStyle = appearance.background.custom || '#f1f3f8'; bgctx.fillRect(0,0,bg.width,bg.height);
+    const lg = bgctx.createLinearGradient(0,0,bg.width,bg.height); lg.addColorStop(0,'rgba(255,255,255,0.04)'); lg.addColorStop(1,'rgba(0,0,0,0)'); bgctx.fillStyle = lg; bgctx.fillRect(0,0,bg.width,bg.height);
+  } else {
+    bgctx.fillStyle = appearance.background.custom || '#101018'; bgctx.fillRect(0,0,bg.width,bg.height);
+  }
+}
+
+/* ---------- Resize & compute cell ---------- */
+function resize(){
+  const ratio = window.devicePixelRatio || 1;
+  bg.width = Math.floor(bg.clientWidth * ratio || canvas.clientWidth * ratio);
+  bg.height = Math.floor(bg.clientHeight * ratio || canvas.clientHeight * ratio);
+  bgctx.setTransform(ratio,0,0,ratio,0,0);
+  canvas.width = Math.floor(canvas.clientWidth * ratio);
+  canvas.height = Math.floor(canvas.clientHeight * ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  cell = Math.floor(Math.min(canvas.clientWidth / grid, canvas.clientHeight / grid));
+  if(cell < 6) cell = 6;
+  makeStars();
+  draw();
+}
+window.addEventListener('resize', resize);
+
+/* ---------- Game init & logic ---------- */
+function initNew(){
+  resize();
+  const startLen = 1;
+  const sx = Math.floor(grid/2), sy = Math.floor(grid/2);
+  snake = []; for(let i=0;i<startLen;i++) snake.push({x:sx-i,y:sy});
+  dir = {x:1,y:0};
+  placeFood();
+  score=0; level=1; speed=9; timeLeft=60;
+  particles=[]; trail=[];
+  running=false; paused=false;
+  last = performance.now();
+  updateHUD();
+}
+
+function placeFood(){
+  let tries=0;
+  while(tries++<500){
+    const x = Math.floor(Math.random()*grid), y=Math.floor(Math.random()*grid);
+    if(!snake.some(s=>s.x===x && s.y===y)){ food={x,y,phase:Math.random()*Math.PI*2}; return; }
+  }
+  food={x:0,y:0,phase:0};
+}
+
+/* ---------- Drawing ---------- */
+let perfTime = 0;
+function draw(){
+  ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);
+
+  // grid
+  if(showGrid){
+    ctx.globalAlpha = 0.04; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+    for(let i=0;i<=grid;i++){ ctx.beginPath(); ctx.moveTo(i*cell,0); ctx.lineTo(i*cell,grid*cell); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,i*cell); ctx.lineTo(grid*cell,i*cell); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+
+  // food
+  if(food){
+    const cx = food.x*cell + cell/2; const cy = food.y*cell + cell/2;
+    const pulse = 1 + 0.08*Math.sin(perfTime/120 + food.phase);
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(pulse,pulse); ctx.translate(-cx,-cy);
+    ctx.fillStyle = '#ffd166'; roundRect(ctx, food.x*cell+2, food.y*cell+2, cell-4, cell-4, 6); ctx.fill();
+    ctx.restore();
+  }
+
+  // trail glow
+  for(let i=0;i<trail.length;i++){
+    const t = trail[i]; const a = t.a * 0.6; const px = t.x*cell + cell/2; const py = t.y*cell + cell/2;
+    const radius = cell * (0.5 + (i/trail.length)*0.8);
+    const g = ctx.createRadialGradient(px,py,0,px,py,radius);
+    g.addColorStop(0, hexToRgba(appearance.skin.primary, a*0.7));
+    g.addColorStop(0.6, hexToRgba(appearance.skin.secondary, a*0.3));
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(px-radius, py-radius, radius*2, radius*2);
+  }
+
+  // snake body
+  for(let i=0;i<snake.length;i++){
+    const s = snake[i];
+    const head = (i === snake.length-1);
+    drawRect(s.x, s.y, head, i);
+  }
+
+  // particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.vx *= 0.98; p.vy *= 0.98; p.life -= 1;
+    ctx.globalAlpha = Math.max(0, p.life / 60);
+    ctx.beginPath(); ctx.fillStyle = p.col; ctx.arc(p.x, p.y, Math.max(1, p.life/8), 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
+    if(p.life <= 0) particles.splice(i,1);
+  }
+}
+
+function drawRect(gx, gy, head=false, idx=0){
+  const x = gx*cell + 2; const y = gy*cell + 2; const w = cell-4; const h = cell-4;
+  const prim = appearance.skin.primary; const sec = appearance.skin.secondary;
+  ctx.save();
+  if(head){ ctx.shadowColor = prim; ctx.shadowBlur = 14 * Number(appearance.skin.glow); ctx.fillStyle = prim; }
+  else { ctx.shadowColor = sec; ctx.shadowBlur = 10 * Number(appearance.skin.glow); ctx.fillStyle = (idx%2===0)? prim : sec; }
+  roundRect(ctx,x,y,w,h,6); ctx.fill();
+  ctx.restore();
+}
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+/* particles/trail */
+function spawnParticles(cx,cy,count=12){
+  for(let i=0;i<count;i++){ const a=Math.random()*Math.PI*2; const v=0.6+Math.random()*2.2; particles.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:40+Math.random()*40,col: Math.random()>0.5? appearance.skin.primary : appearance.skin.secondary}); }
+}
+
+/* ---------- Game tick ---------- */
+function tick(){
+  if(paused || !running) return;
+  const head = {...snake[snake.length-1]};
+  head.x += dir.x; head.y += dir.y;
+
+  if(mode === 'INFINITE'){
+    head.x = (head.x + grid) % grid; head.y = (head.y + grid) % grid;
+  } else {
+    if(wall && (head.x < 0 || head.y < 0 || head.x >= grid || head.y >= grid)){ endGame(); return; }
+  }
+
+  if(snake.some(s => s.x === head.x && s.y === head.y)){ endGame(); return; }
+
+  snake.push(head);
+
+  trail.push({x: head.x, y: head.y, a: 1.0});
+  if(trail.length > Math.max(6, appearance.skin.trail*2)) trail.shift();
+
+  if(food && head.x === food.x && head.y === food.y){
+    score += 10;
+    spawnParticles((head.x+0.5)*cell, (head.y+0.5)*cell, 18);
+    playSE(880,'square',0.06,0.08);
+    reactiveBass();
+    placeFood();
+    if(score % 100 === 0){ level++; speed = Math.min(42, speed + 1); flashHUD(); }
+  } else {
+    snake.shift();
+  }
+
+  for(let i=0;i<trail.length;i++) trail[i].a *= 0.86;
+  updateHUD();
+}
+function flashHUD(){ const el = document.getElementById('hud-left'); el.style.transition='box-shadow 160ms'; el.style.boxShadow='0 0 18px '+appearance.skin.primary; setTimeout(()=>el.style.boxShadow='none',180); }
+
+/* end game */
+function endGame(){
+  running = false; paused = false;
+  bgFlash(); playSE(160,'sine',0.22,0.09);
+  setTimeout(()=>{ alert((mode==='TIME'?'TIME UP! ':'GAME OVER! ')+'Score: '+score); if(score > getHigh(mode)) setHigh(mode, score); updateHighUI(); showMenu(); }, 120);
+}
+function bgFlash(){ bgctx.save(); bgctx.fillStyle = 'rgba(255,255,255,0.12)'; bgctx.fillRect(0,0,bg.width,bg.height); setTimeout(()=>{ bgctx.clearRect(0,0,bg.width,bg.height); }, 80); bgctx.restore(); }
+
+/* ---------- Loop ---------- */
+let last = 0;
+function loop(ts){
+  if(!last) last = ts;
+  const dt = ts - last;
+  const interval = 1000 / speed;
+  if(dt >= interval){ last = ts; tick(); }
+  draw(); drawBG(ts);
+  perfTime = ts;
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Input ---------- */
+function setDirection(x,y){
+  if(!snake || snake.length === 0) return;
+  const head = snake[snake.length-1];
+  const neck = snake[snake.length-2] || {x: head.x - dir.x, y: head.y - dir.y};
+  if(neck.x === head.x + x && neck.y === head.y + y) return;
+  dir = {x,y};
+}
+document.addEventListener('keydown', e=>{
+  if(!running) return;
+  const k = e.key;
+  if(k==='ArrowUp'||k==='w'||k==='W') setDirection(0,-1);
+  if(k==='ArrowDown'||k==='s'||k==='S') setDirection(0,1);
+  if(k==='ArrowLeft'||k==='a'||k==='A') setDirection(-1,0);
+  if(k==='ArrowRight'||k==='d'||k==='D') setDirection(1,0);
+  if(k===' ') { paused = !paused; pauseBtn.textContent = paused ? 'Resume' : 'Pause'; }
+  if(k==='Escape'){ /* close editor if one overlays */ }
+});
+
+/* touch swipe */
+let touchStart = null;
+canvas.addEventListener('touchstart', e=>{ const t = e.touches[0]; touchStart = {x:t.clientX, y:t.clientY}; }, {passive:true});
+canvas.addEventListener('touchend', e=>{ if(!touchStart) return; const t = e.changedTouches[0]; const dx = t.clientX - touchStart.x; const dy = t.clientY - touchStart.y; if(Math.abs(dx) > Math.abs(dy)){ if(dx > 20) setDirection(1,0); else if(dx < -20) setDirection(-1,0); } else { if(dy > 20) setDirection(0,1); else if(dy < -20) setDirection(0,-1); } touchStart = null; }, {passive:true});
+
+/* ---------- UI handlers ---------- */
+modeButtons.forEach(b=>{
+  b.addEventListener('click', ()=>{
+    modeButtons.forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    mode = b.dataset.mode;
+    localStorage.setItem('neon_v6_mode', mode);
+    menuMode.textContent = mode;
+    menuTime.textContent = (mode==='TIME')?'60s':'—';
+    document.getElementById('modeLabel').textContent = mode;
+  });
+});
+
+startBtn.addEventListener('click', ()=>{
+  // apply appearance, hide menu, start game
+  localStorage.setItem('neon_v6_appearance', JSON.stringify(appearance));
+  applyAppearance();
+  hideMenu();
+  initNew();
+  if(mode === 'TIME') startTimer();
+  running = true; paused = false; last = performance.now();
+  requestAnimationFrame(loop);
+});
+
+document.getElementById('openEditor').addEventListener('click', ()=>{
+  alert('右のエディターでカスタマイズできます。変更は即時反映されます。');
+});
+
+/* editor inputs */
+function applyAppearance(){
+  localStorage.setItem('neon_v6_appearance', JSON.stringify(appearance));
+  samplePrimary.style.background = appearance.skin.primary;
+  sampleSecondary.style.background = appearance.skin.secondary;
+  bgSample.style.background = appearance.background.custom;
+  skinGlowVal.textContent = Number(appearance.skin.glow).toFixed(2);
+  skinTrailVal.textContent = appearance.skin.trail;
+  starDensityVal.textContent = appearance.background.starDensity || 80;
+  makeStars();
+  draw(); drawBG(perfTime);
+}
+function applyAppearanceToUI(){
+  skinPrimary.value = appearance.skin.primary;
+  skinSecondary.value = appearance.skin.secondary;
+  skinGlow.value = appearance.skin.glow;
+  skinGlowVal.textContent = Number(appearance.skin.glow).toFixed(2);
+  skinTrail.value = appearance.skin.trail;
+  skinTrailVal.textContent = appearance.skin.trail;
+  bgCustom.value = appearance.background.custom;
+  bgSample.style.background = appearance.background.custom;
+  starDensity.value = appearance.background.starDensity || 80;
+  starDensityVal.textContent = starDensity.value;
+  samplePrimary.style.background = appearance.skin.primary;
+  sampleSecondary.style.background = appearance.skin.secondary;
+}
+applyAppearanceToUI();
+
+skinPrimary.addEventListener('input', ()=>{
+  appearance.skin.primary = skinPrimary.value;
+  applyAppearance();
+});
+skinSecondary.addEventListener('input', ()=>{
+  appearance.skin.secondary = skinSecondary.value;
+  applyAppearance();
+});
+skinGlow.addEventListener('input', ()=>{
+  appearance.skin.glow = skinGlow.value; skinGlowVal.textContent = Number(skinGlow.value).toFixed(2); applyAppearance();
+});
+skinTrail.addEventListener('input', ()=>{
+  appearance.skin.trail = Number(skinTrail.value); skinTrailVal.textContent = appearance.skin.trail; applyAppearance();
+});
+
+bgButtons.forEach(b=>{
+  b.addEventListener('click', ()=>{
+    appearance.background.theme = b.dataset.theme;
+    localStorage.setItem('neon_v6_appearance', JSON.stringify(appearance));
+    makeStars(); applyAppearance();
+  });
+});
+bgCustom.addEventListener('input', ()=>{
+  appearance.background.custom = bgCustom.value; localStorage.setItem('neon_v6_appearance', JSON.stringify(appearance)); applyAppearance();
+});
+starDensity.addEventListener('input', ()=>{
+  appearance.background.starDensity = Number(starDensity.value); starDensityVal.textContent = starDensity.value; localStorage.setItem('neon_v6_appearance', JSON.stringify(appearance)); makeStars(); applyAppearance();
+});
+
+resetAppearance.addEventListener('click', ()=>{
+  if(confirm('外観を初期状態に戻しますか？')){
+    appearance = JSON.parse(JSON.stringify(defaultAppearance));
+    localStorage.setItem('neon_v6_appearance', JSON.stringify(appearance));
+    applyAppearanceToUI(); makeStars(); applyAppearance();
+  }
+});
+exportConfig.addEventListener('click', ()=>{
+  const txt = JSON.stringify(appearance, null, 2);
+  navigator.clipboard.writeText(txt).then(()=>alert('設定をコピーしました'), ()=>prompt('コピーできません。以下をコピー', txt));
+});
+
+/* pause / reset / sound handlers */
+pauseBtn.addEventListener('click', ()=>{ if(!running) return; paused = !paused; pauseBtn.textContent = paused ? 'Resume' : 'Pause'; });
+resetBtn.addEventListener('click', ()=>{ if(confirm('Reset game?')){ initNew(); draw(); showMenu(); }});
+soundBtn.addEventListener('click', ()=>{ audioOn = !audioOn; soundBtn.textContent = 'Sound: ' + (audioOn ? 'ON' : 'OFF'); if(audioOn) startMenuBGM(); else stopMenuBGM(); });
+
+/* ---------- Timer ---------- */
+let timerHandle = null;
+function startTimer(){ if(timerHandle) clearInterval(timerHandle); timeLeft = 60; menuTime.textContent = timeLeft + 's'; timerHandle = setInterval(()=>{ if(!running||paused) return; timeLeft--; menuTime.textContent = timeLeft + 's'; if(timeLeft <= 0){ clearInterval(timerHandle); endGame(); } },1000); }
+
+/* HUD / highs */
+function updateHUD(){ scoreEl.textContent = score; levelEl.textContent = level; }
+function hsKey(m){ return 'neon_v6_high_'+m; }
+function getHigh(m){ return Number(localStorage.getItem(hsKey(m))||0); }
+function setHigh(m,v){ localStorage.setItem(hsKey(m), String(v)); }
+function updateHighUI(){ /* small */ }
+
+/* ---------- helpers ---------- */
+function hexToRgba(hex, alpha){
+  if(!hex) return 'rgba(0,255,230,'+alpha+')';
+  const c = hex.replace('#','');
+  const bigint = parseInt(c,16);
+  const r = (bigint >> 16) & 255; const g = (bigint >> 8) & 255; const b = bigint & 255;
+  return 'rgba('+r+','+g+','+b+','+alpha+')';
+}
+
+/* ---------- init bootstrap ---------- */
+function resizeAll(){ const ratio = window.devicePixelRatio || 1; bg.width = Math.floor(bg.clientWidth * ratio || canvas.clientWidth * ratio); bg.height = Math.floor(bg.clientHeight * ratio || canvas.clientHeight * ratio); bgctx.setTransform(ratio,0,0,ratio,0,0); canvas.width = Math.floor(canvas.clientWidth * ratio); canvas.height = Math.floor(canvas.clientHeight * ratio); ctx.setTransform(ratio,0,0,ratio,0,0); cell = Math.floor(Math.min(canvas.clientWidth / grid, canvas.clientHeight / grid)); if(cell < 6) cell = 6; makeStars(); draw(); }
+window.addEventListener('resize', resizeAll);
+
+function showMenu(){ overlay.style.display = 'flex'; overlay.style.pointerEvents = 'auto'; menuMode.textContent = mode; menuTime.textContent = (mode==='TIME')?'60s':'—'; updateHighUI(); if(audioOn) startMenuBGM(); }
+function hideMenu(){ overlay.style.display = 'none'; overlay.style.pointerEvents = 'none'; stopMenuBGM(); }
+
+/* unlock audio on first click */
+document.addEventListener('click', function unlockOnce(){
+  if(!audioCtx && audioOn){ try{ ensureAudio(); if(audioCtx) startMenuBGM(); }catch(e){} }
+  document.removeEventListener('click', unlockOnce);
+}, {once:true});
+
+/* bootstrap */
+resizeAll();
+initNew();
+makeStars();
+applyAppearanceToUI();
+updateHighUI();
+showMenu();
+requestAnimationFrame(function stamp(t){ drawBG(t); requestAnimationFrame(stamp); });
+
+/* gatherState for debugging */
+function gatherState(){ return {mode,score,level,speed,wall,showGrid,grid,cell,appearance,highs:{CLASSIC:getHigh('CLASSIC'),TIME:getHigh('TIME'),INFINITE:getHigh('INFINITE')}, ua:navigator.userAgent}; }
+
+</script>
+</body>
+</html>
